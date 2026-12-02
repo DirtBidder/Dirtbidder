@@ -898,6 +898,13 @@
         </div>
         <div id="budgetPreview" style="margin-top:0.75rem;font-size:0.82rem;color:var(--stone)">No budget set. Operators will see “Open to bids” and price it themselves.</div>
         <div class="field-hint" style="margin-top:0.5rem">If you do set one, you're not locked in. Bids can come in above or below it.</div>
+        <div id="loanBoxPost" class="loan-box" style="margin-top:1rem;padding:0.9rem 1rem;border:1px solid var(--amber);border-radius:8px;background:rgba(232,137,42,0.07)">
+          <div style="font-weight:700;color:var(--chalk);margin-bottom:0.3rem">Need to spread out the cost?</div>
+          <div style="font-size:0.85rem;color:var(--dust);margin-bottom:0.6rem">Check loan options in about a minute. It won't affect your credit score.</div>
+          <a href="https://www.acornfinance.com/pre-qualify/?d=WDFNF&utm_medium=web_pre_qual_link_copy_welcome" target="_blank" rel="noopener" style="display:inline-block;padding:0.5rem 0.9rem;background:var(--amber);color:#1a1208;font-weight:700;border-radius:6px;text-decoration:none">Check loan options</a>
+          <div style="font-size:0.78rem;color:var(--stone);margin-top:0.6rem">Tip: check early. Loan money can take 1–5 days to reach your bank.</div>
+          <div style="font-size:0.75rem;color:var(--stone);margin-top:0.3rem">Loans are offered by outside lenders through Acorn Finance, not DirtBidder. Once you're approved, pay your job escrow by bank transfer like normal.</div>
+        </div>
       </div>
 
       <div class="form-card">
@@ -1202,6 +1209,8 @@
   function updateBudgetPreview() {
     const min = document.getElementById('budgetMin').value;
     const max = document.getElementById('budgetMax').value;
+    const lb = document.getElementById('loanBoxPost');
+    if (lb) { const top = Number(max || min) || 0; lb.style.display = (top && top < 2000) ? 'none' : ''; }
     const preview = document.getElementById('budgetPreview');
     if (min && max) {
       preview.innerHTML = `<span style="color:var(--amber);font-weight:600">$${Number(min).toLocaleString()} – $${Number(max).toLocaleString()}</span> · DirtBidder's client fee (5% or less, about $${Math.round(dbFeePerSide(max)).toLocaleString()} max) is added at checkout`;
