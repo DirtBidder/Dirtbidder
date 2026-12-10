@@ -72,6 +72,7 @@
     <button class="tab" data-f="bids" onclick="setTab(this)">All Bids</button>
     <button class="tab" data-f="convos" onclick="setTab(this)">Conversations</button>
     <button class="tab" data-f="shoutouts" onclick="setTab(this)">📣 Shoutouts <span id="shoutCount"></span></button>
+    <button class="tab" data-f="partners" onclick="setTab(this)">🤝 Partners <span id="partnerCount"></span></button>
   </div>
   <div id="convoSearch" style="display:none;margin-bottom:1rem">
     <input id="convoQ" type="search" placeholder="Search job, location, operator or client" oninput="searchConvos()" style="width:100%;background:var(--dig);border:1.5px solid rgba(196,168,130,0.2);color:var(--chalk);border-radius:3px;padding:0.75rem 0.9rem;font:inherit;font-size:1rem">
@@ -508,9 +509,115 @@
     catch (err) { alert(err.message); btn.disabled = false; }
   }
 
+  // ---- Partners tab ----
+  let partners = [], partnersLoaded = false, partnerStatuses = [], partnerEdit = null;
+  const P_LABEL = { emailed: 'Emailed', talking: 'Talking', agreement_sent: 'Agreement sent', signed: 'Signed', declined: 'Declined' };
+  const P_COLOR = { emailed: 'var(--stone)', talking: 'var(--amber)', agreement_sent: '#5DADE2', signed: 'var(--success)', declined: 'var(--error)' };
+  const pDay = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+  const P_FIELDS = [
+    ['name', 'Company name'], ['contact_name', 'Contact person'], ['email', 'Email'], ['phone', 'Phone'],
+    ['product', 'What they sell'], ['area', 'Area they cover'], ['fee_terms', 'Fee terms'],
+    ['last_contact', 'Last contact', 'date'], ['signed_at', 'Date signed', 'date'],
+    ['agreement_link', 'Link to signed agreement'], ['referral_key', 'Referral code (matches the referral form, e.g. refuge)'], ['notes', 'Notes', 'area']
+  ];
+
+  async function loadPartners() {
+    try {
+      const d = await api('/api/partners/admin');
+      partners = d.partners || []; partnerStatuses = d.statuses || Object.keys(P_LABEL); partnersLoaded = true;
+      const live = partners.filter(p => p.status !== 'declined').length;
+      document.getElementById('partnerCount').textContent = live ? '(' + live + ')' : '';
+      if (tab === 'partners') render();
+    } catch (err) { if (tab === 'partners') document.getElementById('list').innerHTML = `<div class="card"><div class="msg">${esc(err.message)}</div></div>`; }
+  }
+
+  function partnerForm(p) {
+    const id = p ? p.id : 'new';
+    const inp = 'width:100%;background:var(--soil);border:1.5px solid rgba(196,168,130,0.2);color:var(--chalk);border-radius:3px;padding:0.6rem 0.7rem;font:inherit;font-size:0.95rem';
+    const fields = P_FIELDS.map(([k, label, type]) => {
+      const v = p ? (type === 'date' ? String(p[k] || '').slice(0, 10) : p[k] || '') : '';
+      const ctl = type === 'area' ? `<textarea id="pf-${id}-${k}" rows="3" style="${inp}">${esc(v)}</textarea>`
+        : `<input id="pf-${id}-${k}" type="${type === 'date' ? 'date' : 'text'}" value="${esc(v)}" style="${inp}">`;
+      return `<div style="margin-bottom:0.7rem"><div class="lbl">${esc(label)}</div>${ctl}</div>`;
+    }).join('');
+    const opts = (partnerStatuses.length ? partnerStatuses : Object.keys(P_LABEL)).map(s =>
+      `<option value="${s}"${(p ? p.status : 'emailed') === s ? ' selected' : ''}>${P_LABEL[s] || s}</option>`).join('');
+    return `<div style="margin-bottom:0.7rem"><div class="lbl">Status</div><select id="pf-${id}-status" style="${inp}">${opts}</select></div>
+      ${fields}
+      <div class="btns">
+        <button class="btn release" onclick="savePartner('${id}', this)">${p ? 'Save' : 'Add partner'}</button>
+        <button class="btn split" onclick="partnerEdit = null; render()">Cancel</button>
+      </div><div class="msg" id="pf-${id}-msg" style="margin-top:0.5rem"></div>`;
+  }
+
+  function partnerCard(p) {
+    if (partnerEdit === p.id) return `<div class="card"><div class="card-head"><div class="card-title">Edit ${esc(p.name)}</div></div><div class="card-body">${partnerForm(p)}</div></div>`;
+    const r = p.referrals || { sent: 0, sales: 0, owed: 0, paid: 0 };
+    const row = (l, v) => v ? `<div><div class="lbl">${l}</div><div class="val">${v}</div></div>` : '';
+    return `<div class="card">
+      <div class="card-head">
+        <div><div class="card-title">${esc(p.name)}</div><div style="font-size:0.8rem;color:var(--stone)">${esc(p.product || '')}${p.area ? ' · ' + esc(p.area) : ''}</div></div>
+        <div class="pill" style="background:rgba(196,168,130,0.12);color:${P_COLOR[p.status] || 'var(--stone)'}">${P_LABEL[p.status] || esc(p.status)}</div>
+      </div>
+      <div class="card-body">
+        <div class="grid">
+          ${row('Contact', esc(p.contact_name || '') + (p.email ? `<br><small><a href="mailto:${esc(p.email)}" style="color:var(--amber)">${esc(p.email)}</a></small>` : '') + (p.phone ? `<br><small>${esc(p.phone)}</small>` : '') || '—')}
+          ${row('Fee terms', esc(p.fee_terms || '—'))}
+          ${row('Last contact', pDay(p.last_contact))}
+          ${p.status === 'signed' ? row('Signed', pDay(p.signed_at) + (/^https?:\/\//i.test(p.agreement_link || '') ? ` · <a href="${esc(p.agreement_link)}" target="_blank" rel="noopener" style="color:var(--amber)">agreement</a>` : '')) : ''}
+        </div>
+        ${p.referral_key ? `<div class="grid">
+          ${row('Customers sent', String(r.sent))}
+          ${row('Sales reported', String(r.sales))}
+          ${row('Fees owed to you', money(r.owed))}
+          ${row('Fees paid', money(r.paid))}
+        </div>` : ''}
+        ${p.notes ? `<div class="lbl">Notes</div><div class="quote" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}
+        <div class="btns"><button class="btn split" onclick="partnerEdit = ${p.id}; render()">Edit</button></div>
+      </div>
+    </div>`;
+  }
+
+  function partnersHtml() {
+    if (!partnersLoaded) return '<div class="empty">Loading…</div>';
+    const adding = partnerEdit === 'new';
+    const totals = partners.reduce((t, p) => { const r = p.referrals || {}; t.sent += r.sent || 0; t.owed += r.owed || 0; t.paid += r.paid || 0; return t; }, { sent: 0, owed: 0, paid: 0 });
+    const counts = Object.keys(P_LABEL).map(s => `${P_LABEL[s]}: ${partners.filter(p => p.status === s).length}`).join(' · ');
+    return `<div class="card"><div class="card-body">
+        <div style="font-size:0.9rem;color:var(--stone);margin-bottom:0.5rem">${counts}</div>
+        <div class="grid">
+          <div><div class="lbl">Customers sent</div><div class="val">${totals.sent}</div></div>
+          <div><div class="lbl">Fees owed to you</div><div class="val">${money(totals.owed)}</div></div>
+          <div><div class="lbl">Fees paid</div><div class="val">${money(totals.paid)}</div></div>
+        </div>
+        ${adding ? '' : '<div class="btns"><button class="btn release" onclick="partnerEdit = \'new\'; render()">+ Add a partner</button></div>'}
+      </div></div>
+      ${adding ? `<div class="card"><div class="card-head"><div class="card-title">New partner</div></div><div class="card-body">${partnerForm(null)}</div></div>` : ''}
+      ${partners.length ? partners.map(partnerCard).join('') : '<div class="empty">No partners yet.</div>'}`;
+  }
+
+  async function savePartner(id, btn) {
+    const body = { status: document.getElementById(`pf-${id}-status`).value };
+    P_FIELDS.forEach(([k]) => { body[k] = document.getElementById(`pf-${id}-${k}`).value; });
+    const msg = document.getElementById(`pf-${id}-msg`);
+    if (!body.name.trim()) { msg.textContent = 'Please enter the company name.'; return; }
+    btn.disabled = true; msg.textContent = 'Saving…';
+    try {
+      await api('/api/partners/admin' + (id === 'new' ? '' : '/' + id), { method: 'POST', body: JSON.stringify(body) });
+      partnerEdit = null;
+      await loadPartners();
+    } catch (err) { msg.textContent = err.message; btn.disabled = false; }
+  }
+
   function render() {
     document.getElementById('bidSearch').style.display = tab === 'bids' ? '' : 'none';
     document.getElementById('convoSearch').style.display = tab === 'convos' ? '' : 'none';
+    if (tab === 'partners') {
+      document.getElementById('userSearch').style.display = 'none';
+      document.getElementById('tabSub').textContent = 'Companies you’re talking to about referrals: where each deal stands, the fee terms, and the customers sent to them. Tap Edit to update one.';
+      document.getElementById('list').innerHTML = partnersHtml();
+      return;
+    }
     if (tab === 'shoutouts') {
       document.getElementById('userSearch').style.display = 'none';
       document.getElementById('tabSub').textContent = 'Operators who finished a job with 4 or 5 stars. Copy the post, put it on Facebook, then mark it posted. A post names the company, the kind of job and the county. Never the client, the address or the price.';
@@ -564,6 +671,7 @@
     if (tab === 'bids') loadBids();
     if (tab === 'convos') loadConvos();
     if (tab === 'shoutouts') loadShoutouts();
+    if (tab === 'partners') loadPartners();
   }
 
   async function resolve(id, resolution, btn) {
@@ -594,6 +702,7 @@
       loadUsers();
       loadFlags();
       loadShoutouts();
+      loadPartners();
     } catch (err) {
       document.getElementById('list').innerHTML = `<div class="card"><div class="msg">${esc(err.message)}${/Admin/.test(err.message) ? ' — log in with daniel@dirtbidder.com.' : ''}</div></div>`;
     }
