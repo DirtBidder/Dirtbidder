@@ -550,6 +550,8 @@
       </div><div class="msg" id="pf-${id}-msg" style="margin-top:0.5rem"></div>`;
   }
 
+  // Public page where customers send their info to a partner (matches the referral code)
+  const P_PAGES = { refuge: 'https://www.dirtbidder.com/dirtbidder-storm-shelters.html' };
   function partnerCard(p) {
     if (partnerEdit === p.id) return `<div class="card"><div class="card-head"><div class="card-title">Edit ${esc(p.name)}</div></div><div class="card-body">${partnerForm(p)}</div></div>`;
     const r = p.referrals || { sent: 0, sales: 0, owed: 0, paid: 0 };
@@ -572,6 +574,7 @@
           ${row('Fees owed to you', money(r.owed))}
           ${row('Fees paid', money(r.paid))}
         </div>` : ''}
+        ${P_PAGES[p.referral_key] ? `<div class="lbl">Customer quote page</div><div class="val" style="margin-bottom:0.6rem"><a href="${P_PAGES[p.referral_key]}" target="_blank" rel="noopener" style="color:var(--amber);word-break:break-all">${P_PAGES[p.referral_key].replace('https://', '')}</a> <button class="btn" style="padding:0.2rem 0.6rem;font-size:0.75rem" onclick="navigator.clipboard.writeText('${P_PAGES[p.referral_key]}').then(()=>{this.textContent='Copied'})">Copy</button></div>` : ''}
         ${p.notes ? `<div class="lbl">Notes</div><div class="quote" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}
         <div class="btns"><button class="btn split" onclick="partnerEdit = ${p.id}; render()">Edit</button></div>
       </div>
