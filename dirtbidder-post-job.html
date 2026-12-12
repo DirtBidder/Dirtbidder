@@ -685,6 +685,9 @@
         </div>
       </div>
 
+      <!-- Storm shelter: link to the Refuge quote page (referral partner) -->
+      <div class="form-card" id="shelterQuote" style="display:none;font-size:0.95rem">🌪️ <strong style="color:var(--chalk)">Need the shelter too?</strong> Get a quote on a Refuge fiberglass storm shelter, then post the install here. <a href="/dirtbidder-storm-shelters.html" style="color:var(--amber);font-weight:600">Get a shelter quote →</a></div>
+
       <!-- Measurements with a picture for ponds, tile, driveways, building pads and ditches (dirtbidder-job-sizer.js) -->
       <div class="form-card" id="jobSizer" style="display:none"></div>
 
@@ -1195,6 +1198,7 @@
     document.querySelectorAll('.job-type-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
     if (window.JobSizer) JobSizer.render(getSelectedJobType());
+    const sq = document.getElementById('shelterQuote'); if (sq) sq.style.display = getSelectedJobType() === 'Storm Shelter Install' ? '' : 'none';
   }
 
   function toggleEquip(el) {
