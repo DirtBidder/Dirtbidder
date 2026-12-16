@@ -1038,6 +1038,14 @@
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1px;background:rgba(196,168,130,0.08)">
           <div class="partner-card" style="border-bottom:none">
+            <div class="partner-logo-box">💲</div>
+            <div class="partner-info">
+              <div class="partner-name">Jupiter Equipment Finance</div>
+              <div class="partner-desc">Need a machine? New or used equipment financing. Apply online or call Dillon at 561-559-2236.</div>
+            </div>
+            <button class="partner-btn" onclick="openPartner('jupiter')">Check financing →</button>
+          </div>
+          <div class="partner-card" style="border-bottom:none">
             <div class="partner-logo-box">🏗️</div>
             <div class="partner-info">
               <div class="partner-name">Cat Financial</div>
@@ -1124,9 +1132,10 @@
 
     <!-- ── PARTNERS ── -->
     <div id="section-partners" style="display:none">
-      <div class="greeting"><div class="greeting-text" role="heading" aria-level="2">Equipment <span>Resources</span></div><div class="greeting-sub">Helpful equipment financing & rental resources. DirtBidder is not affiliated with or endorsed by these companies.</div></div>
+      <div class="greeting"><div class="greeting-text" role="heading" aria-level="2">Equipment <span>Resources</span></div><div class="greeting-sub">Helpful equipment financing & rental resources. DirtBidder may be paid a referral fee if you finance through Jupiter Equipment Finance. DirtBidder is not affiliated with the other companies listed, and we don't make loan decisions.</div></div>
       <div class="card">
         <div class="card-header"><div class="card-title">Financing</div></div>
+        <div class="partner-card"><div class="partner-logo-box">💲</div><div class="partner-info"><div class="partner-name">Jupiter Equipment Finance</div><div class="partner-desc">Need a machine? Jupiter finances new and used equipment for contractors. Apply online through DirtBidder's link, or call Dillon La Stella at 561-559-2236 and mention DirtBidder.</div></div><button class="partner-btn" onclick="openPartner('jupiter')">Check financing →</button></div>
         <div class="partner-card"><div class="partner-logo-box">🏗️</div><div class="partner-info"><div class="partner-name">Cat Financial</div><div class="partner-desc">Finance heavy equipment directly through Cat Financial — visit their site to explore options.</div></div><button class="partner-btn" onclick="openPartner('cat-financial')">Visit Cat Financial →</button></div>
       </div>
       <div class="card" style="margin-top:1rem">
@@ -1901,6 +1910,7 @@
 
   function openPartner(partner) {
     const urls = {
+      'jupiter': 'https://jupfin.com/dillon/',
       'cat-financial': 'https://www.catfinancial.com',
       'cat-rental': 'https://www.cat.com/en_US/products/new/equipment/rental.html',
       'united-rentals': 'https://www.unitedrentals.com',
