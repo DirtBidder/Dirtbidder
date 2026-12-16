@@ -518,7 +518,7 @@
     ['name', 'Company name'], ['contact_name', 'Contact person'], ['email', 'Email'], ['phone', 'Phone'],
     ['product', 'What they sell'], ['area', 'Area they cover'], ['fee_terms', 'Fee terms'],
     ['last_contact', 'Last contact', 'date'], ['signed_at', 'Date signed', 'date'],
-    ['agreement_link', 'Link to signed agreement'], ['referral_key', 'Referral code (matches the referral form, e.g. refuge)'], ['notes', 'Notes', 'area']
+    ['agreement_link', 'Link to signed agreement'], ['referral_key', 'Referral code (matches the referral form, e.g. refuge)'], ['ref_code', 'Client link code (clients THEY send you, e.g. jhen)'], ['notes', 'Notes', 'area']
   ];
 
   async function loadPartners() {
@@ -574,6 +574,12 @@
           ${row('Fees owed to you', money(r.owed))}
           ${row('Fees paid', money(r.paid))}
         </div>` : ''}
+        ${p.ref_code ? (() => { const link = 'https://www.dirtbidder.com/?ref=' + encodeURIComponent(p.ref_code); const ib = p.inbound || { signups: 0, jobs: 0, fees: 0 }; return `<div class="lbl">Their link for sending you clients</div><div class="val" style="margin-bottom:0.6rem"><span style="color:var(--amber);word-break:break-all">${esc(link.replace('https://', ''))}</span> <button class="btn" style="padding:0.2rem 0.6rem;font-size:0.75rem" onclick="navigator.clipboard.writeText('${esc(link)}').then(()=>{this.textContent='Copied'})">Copy</button></div>
+        <div class="grid">
+          ${row('Sign-ups from their link', String(ib.signups))}
+          ${row('Paid jobs (first 12 months)', String(ib.jobs))}
+          ${row('DirtBidder fees from them', money(ib.fees))}
+        </div>`; })() : ''}
         ${P_PAGES[p.referral_key] ? `<div class="lbl">Customer quote page</div><div class="val" style="margin-bottom:0.6rem"><a href="${P_PAGES[p.referral_key]}" target="_blank" rel="noopener" style="color:var(--amber);word-break:break-all">${P_PAGES[p.referral_key].replace('https://', '')}</a> <button class="btn" style="padding:0.2rem 0.6rem;font-size:0.75rem" onclick="navigator.clipboard.writeText('${P_PAGES[p.referral_key]}').then(()=>{this.textContent='Copied'})">Copy</button></div>` : ''}
         ${p.notes ? `<div class="lbl">Notes</div><div class="quote" style="white-space:pre-wrap">${esc(p.notes)}</div>` : ''}
         <div class="btns"><button class="btn split" onclick="partnerEdit = ${p.id}; render()">Edit</button></div>

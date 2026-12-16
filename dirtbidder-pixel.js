@@ -4,6 +4,16 @@
 //   - Sign-up finished: CompleteRegistration (client or operator)
 //   - Job posted: Lead
 // Not loaded on owner-only pages (HQ, admin).
+// Referral links: dirtbidder.com/?ref=CODE remembers the code for 60 days so the sign-up is credited to that partner.
+(function () {
+  try {
+    var m = /[?&]ref=([A-Za-z0-9_-]{2,40})/.exec(location.search);
+    if (m) localStorage.setItem('db_ref', JSON.stringify({ code: m[1].toLowerCase(), at: Date.now() }));
+  } catch (e) {}
+  window.dbRef = function () {
+    try { var r = JSON.parse(localStorage.getItem('db_ref') || 'null'); return r && Date.now() - r.at < 60 * 864e5 ? r.code : null; } catch (e) { return null; }
+  };
+})();
 (function () {
   var PIXEL_ID = '4023990411230641'; // paste the Pixel / Dataset ID from Facebook Events Manager here
   window.dbTrack = function () {};
